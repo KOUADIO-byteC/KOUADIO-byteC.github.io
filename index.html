@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BOTTELECOM</title>
+<meta name="theme-color" content="#0b5fae">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light;--bg:#eef1f4;--card:#fff;--ink:#14253a;--soft:#566579;--line:#cfd7e0;--accent:#0b5fae;--on:#fff;--danger:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1823;--card:#182536;--ink:#e8eef5;--soft:#a2b1c3;--line:#31435a;--accent:#64adf2;--on:#08182a;--danger:#ff8a80}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1823;--card:#182536;--ink:#e8eef5;--soft:#a2b1c3;--line:#31435a;--accent:#64adf2;--on:#08182a;--danger:#ff8a80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+h1{font-size:1.7rem;margin:0}
+.fibres{display:flex;height:6px;margin:8px 0 16px}.fibres i{flex:1}
+input,select,textarea,button{font:inherit;color:inherit;width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+button{cursor:pointer;font-weight:600;width:auto}
+.main{background:var(--accent);color:var(--on);border-color:var(--accent)}
+label{display:block;margin-top:12px;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.row>*{flex:1}
+article{background:var(--card);border-left:8px solid var(--c);border-radius:6px;padding:12px 14px;margin:10px 0}
+summary{cursor:pointer;font-weight:700;overflow-wrap:anywhere}
+small{color:var(--soft);display:block;font-weight:400}
+p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+a{color:var(--accent);overflow-wrap:anywhere}
+img{max-width:100%;border-radius:6px;display:block}
+.del{color:var(--danger)}
+#home{min-height:70vh;display:flex;flex-direction:column}
+#bar{position:sticky;bottom:env(safe-area-inset-bottom,0px);margin-top:auto;padding:12px 0;background:var(--bg)}
+#new{width:100%;padding:15px;border-radius:30px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>BOTTELECOM</h1>
+<div class="fibres" aria-hidden="true"><i style="background:#1565c0"></i><i style="background:#f57c00"></i><i style="background:#2e7d32"></i><i style="background:#795548"></i><i style="background:#78909c"></i></div>
+<div id="status" role="status">Chargement…</div>
+
+<section id="home" hidden>
+<div class="row"><input id="q" type="search" placeholder="Rechercher (lieu, matériel, panne…)" aria-label="Rechercher"><select id="filter" aria-label="Filtrer par type"></select></div>
+<div id="list"></div>
+<button id="export" hidden>Exporter le texte</button>
+<div class="row"><button id="backup">Sauvegarder tout</button><button id="restore">Restaurer</button></div>
+<input id="restorefile" type="file" accept=".json" hidden>
+<div id="bar"><button class="main" id="new">Nouvelle fiche</button></div>
+</section>
+
+<section id="edit" hidden>
+<label>Titre<input id="title" placeholder="Ex. : raccordement client à Yopougon"></label>
+<div class="row"><label>Date<input id="date" type="date"></label><label>Type<select id="type"></select></label></div>
+<label>Statut<select id="status_i"><option>À faire</option><option>En cours</option><option>Terminée</option></select></label>
+<label>Lieu<input id="place"></label>
+<label>Travail réalisé<textarea id="work" rows="4"></textarea></label>
+<label>Matériel utilisé<textarea id="gear" rows="2"></textarea></label>
+<label>Problème rencontré<textarea id="issue" rows="2"></textarea></label>
+<label>Solution et ce que j’ai appris<textarea id="lesson" rows="3"></textarea></label>
+<div id="upzone"><label>Ajouter des photos ou documents<input id="files" type="file" multiple></label></div>
+<div id="attached"></div>
+<div class="row"><button class="main" id="save">Enregistrer la fiche</button><button id="cancel">Annuler</button></div>
+<button class="del" id="delete">Supprimer la fiche</button>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const TYPES={"Déploiement":"#1565c0","Installation client":"#f57c00","Maintenance":"#2e7d32","Formation":"#795548","Autre":"#78909c"};
+const FIELDS=["title","date","type","status_i","place","work","gear","issue","lesson"];
+let db,entries=[],current=null,files=[],urls=[],formUrls=[];
+for(const t in TYPES)$("type").add(new Option(t));
+$("filter").add(new Option("Tous les types",""));for(const t in TYPES)$("filter").add(new Option(t));
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+const say=m=>{$("status").textContent=m};
+const show=v=>{$("home").hidden=v!=="home";$("edit").hidden=v!=="edit";scrollTo(0,0)};
+const run=(mode,fn)=>new Promise((ok,ko)=>{const t=db.transaction("fiches",mode),r=fn(t.objectStore("fiches"));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ko(t.error)});
+async function load(){entries=await run("readonly",s=>s.getAll());render()}
+function link(f,bag){const a=el("a",f.name),u=URL.createObjectURL(f.blob);bag.push(u);a.href=u;a.download=f.name;return a}
+function render(){
+  urls.forEach(URL.revokeObjectURL);urls=[];
+  const q=$("q").value.toLowerCase(),t=$("filter").value;
+  const found=entries.filter(e=>(!t||e.type===t)&&(FIELDS.map(k=>e[k]).join(" ")+e.files.map(f=>f.name).join(" ")).toLowerCase().includes(q)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  $("list").replaceChildren(...found.map(e=>{
+    const a=el("article"),d=el("details"),s=el("summary",e.title||"Sans titre");a.style.setProperty("--c",TYPES[e.type]||"#78909c");
+    s.append(el("small",[e.date&&e.date.split("-").reverse().join("/"),e.type,e.status_i,e.place].filter(Boolean).join(", ")));d.append(s);
+    for(const [k,n] of [["work","Travail réalisé"],["gear","Matériel"],["issue","Problème"],["lesson","Solution et leçon"]])
+      if(e[k]){const p=el("p");p.append(el("strong",n+" : "),e[k]);d.append(p)}
+    for(const f of e.files){const p=el("p"),l=link(f,urls);if(f.blob.type.startsWith("image/")){const i=el("img");i.src=l.href;i.alt=f.name;p.append(i)}p.append(l);d.append(p)}
+    const b=el("button","Modifier");b.onclick=()=>openForm(e);d.append(b);a.append(d);return a}));
+  if(!found.length)$("list").append(el("p",entries.length?"Aucune fiche ne correspond à cette recherche.":"Ton carnet est vide. Note ta première intervention."));
+  $("export").hidden=!entries.length;
+}
+function drawFiles(){
+  formUrls.forEach(URL.revokeObjectURL);formUrls=[];
+  $("attached").replaceChildren(...files.map(f=>{const r=el("div",null,"row"),b=el("button","Retirer");b.style.flex="0";b.onclick=()=>{files=files.filter(x=>x!==f);drawFiles()};r.append(link(f,formUrls),b);return r}));
+}
+function openForm(e){
+  current=e;files=[...(e?.files||[])];say("");
+  const d=new Date(),today=new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  for(const k of FIELDS)$(k).value=e?.[k]||({date:today,type:"Déploiement",status_i:"À faire"}[k]||"");
+  $("delete").hidden=!e;$("delete").textContent="Supprimer la fiche";$("files").value="";drawFiles();show("edit");
+}
+$("files").onchange=()=>{for(const f of $("files").files)files.push({name:f.name,blob:f});$("files").value="";drawFiles()};
+$("save").onclick=async()=>{
+  if(!$("title").value.trim()){say("Ajoute un titre avant d’enregistrer.");scrollTo(0,0);return}
+  const data={id:current?.id||"f"+Date.now(),files};for(const k of FIELDS)data[k]=$(k).value.trim();
+  try{await run("readwrite",s=>s.put(data));await load();say("Fiche enregistrée.");show("home")}
+  catch(e){say("Non enregistrée : vérifie l’espace libre du téléphone.");scrollTo(0,0)}
+};
+$("delete").onclick=async()=>{const b=$("delete");if(b.textContent!=="Confirmer la suppression"){b.textContent="Confirmer la suppression";return}
+  await run("readwrite",s=>s.delete(current.id));await load();say("Fiche supprimée.");show("home")};
+$("cancel").onclick=()=>{say("");show("home")};
+$("new").onclick=()=>openForm(null);
+$("q").oninput=$("filter").onchange=render;
+function give(name,text){const a=el("a"),u=URL.createObjectURL(new Blob([text]));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+$("export").onclick=()=>give("bottelecom.txt",entries.map(e=>FIELDS.map(k=>e[k]).filter(Boolean).join("\n")).join("\n\n----------\n\n"));
+const toData=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(b)});
+$("backup").onclick=async()=>{say("Préparation de la sauvegarde…");
+  try{const all=[];for(const e of entries)all.push({...e,files:await Promise.all(e.files.map(async f=>({name:f.name,data:await toData(f.blob)})))});
+    give("bottelecom-sauvegarde-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(all));say("Sauvegarde créée. Copie-la hors du téléphone.")}
+  catch(e){say("Sauvegarde impossible : fichiers trop lourds.")}};
+$("restore").onclick=()=>$("restorefile").click();
+$("restorefile").onchange=async()=>{const f=$("restorefile").files[0];if(!f)return;
+  try{const all=JSON.parse(await f.text());
+    for(const e of all){if(!e.id||!Array.isArray(e.files))throw 0;
+      e.files=await Promise.all(e.files.map(async x=>{if(!x.data.startsWith("data:"))throw 0;return{name:x.name,blob:await(await fetch(x.data)).blob()}}))}
+    await run("readwrite",s=>{all.forEach(e=>s.put(e))});await load();say(all.length+" fiche(s) restaurée(s).")}
+  catch(e){say("Ce fichier n’est pas une sauvegarde valide.")}$("restorefile").value=""};
+const req=indexedDB.open("bottelecom",1);
+req.onupgradeneeded=()=>req.result.createObjectStore("fiches",{keyPath:"id"});
+req.onsuccess=async()=>{db=req.result;await load();say("");show("home")};
+req.onerror=()=>say("Stockage impossible. Quitte la navigation privée.");
+navigator.storage?.persist?.();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
