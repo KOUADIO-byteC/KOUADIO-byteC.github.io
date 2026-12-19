@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.kouadio_bytec.twa",
+        "sha256_cert_fingerprints": ["6E:94:C5:72:8E:F2:67:7F:87:C8:C0:29:7F:D1:64:AE:BB:E4:B9:DD:2D:2F:F2:F7:D3:5C:D0:D2:A7:E8:C5:26"]
+      }
+    }]
