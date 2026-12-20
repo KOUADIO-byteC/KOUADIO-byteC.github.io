@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BOTTELECOM</title>
+<title>BOT TÉLÉCOM</title>
 <meta name="theme-color" content="#0b5fae">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -16,6 +16,9 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
 main{max-width:640px;margin:auto;padding:16px}
 h1{font-size:1.7rem;margin:0}
+.logo{font-weight:800;letter-spacing:.03em;font-size:2rem;display:flex;flex-wrap:wrap;gap:.35em;line-height:1.2}
+.logo span:last-child{color:var(--accent)}
+.o{height:.85em;width:.85em;vertical-align:-.08em;margin:0 .03em}
 .fibres{display:flex;height:6px;margin:8px 0 16px}.fibres i{flex:1}
 input,select,textarea,button{font:inherit;color:inherit;width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
 button{cursor:pointer;font-weight:600;width:auto}
@@ -37,7 +40,7 @@ img{max-width:100%;border-radius:6px;display:block}
 </head>
 <body>
 <main>
-<h1>BOTTELECOM</h1>
+<h1 class="logo" aria-label="BOT TÉLÉCOM"><span aria-hidden="true">B<svg class="o" viewBox="0 -8 100 112" aria-hidden="true"><line x1="50" y1="16" x2="50" y2="2" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="-3" r="6.5" fill="#f57c00"/><rect x="2" y="46" width="9" height="22" rx="4" fill="currentColor"/><rect x="89" y="46" width="9" height="22" rx="4" fill="currentColor"/><circle cx="50" cy="57" r="38" fill="none" stroke="currentColor" stroke-width="13"/><circle cx="37" cy="52" r="6.5" fill="currentColor"/><circle cx="63" cy="52" r="6.5" fill="currentColor"/><path d="M36 71 Q50 80 64 71" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>T</span> <span aria-hidden="true">TÉLÉC<svg class="o" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="11"/><ellipse cx="50" cy="50" rx="17" ry="42" fill="none" stroke="currentColor" stroke-width="6"/><line x1="8" y1="50" x2="92" y2="50" stroke="currentColor" stroke-width="6"/><line x1="16" y1="30" x2="84" y2="30" stroke="currentColor" stroke-width="5"/><line x1="16" y1="70" x2="84" y2="70" stroke="currentColor" stroke-width="5"/></svg>M</span></h1>
 <div class="fibres" aria-hidden="true"><i style="background:#1565c0"></i><i style="background:#f57c00"></i><i style="background:#2e7d32"></i><i style="background:#795548"></i><i style="background:#78909c"></i></div>
 <div id="status" role="status">Chargement…</div>
 
